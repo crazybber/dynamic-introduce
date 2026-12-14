@@ -1,9 +1,5 @@
-import Vue from 'vue'
-import Mobile from './Mobile'
+import { createApp } from 'vue'
+import App from './App.vue'
 import router from './router'
-//var width = document.documentElement.clientWidth
 
-new Vue({
-  router,
-  render: h => h(Mobile)
-}).$mount('#app')
+createApp(App).use(router).mount('#app')

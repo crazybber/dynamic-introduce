@@ -1,35 +1,70 @@
 <template>
-  <div class="styleEditor" ref="container">
-    <div class="code" v-html="codeInStyleTag"></div>
-    <pre class="" v-html="highlightedCode"></pre>
-  </div>
+  <section
+    ref="container"
+    class="styleEditor"
+    aria-label="动态生成的样式代码"
+    tabindex="0"
+  >
+    <pre class="code"><code class="language-css" v-html="highlightedCode"></code></pre>
+  </section>
 </template>
 
-<script>
-import Prism from "prismjs";
-export default {
-  name: "Editor",
-  props: ["code"],
-  computed: {
-    highlightedCode: function() {
-      return Prism.highlight(this.code, Prism.languages.css);
-    },
-    codeInStyleTag: function() {
-      return `<style>${this.code}</style>`;
-    },
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import Prism from 'prismjs'
+
+const props = defineProps({
+  code: {
+    type: String,
+    required: true,
   },
-  methods: {
-    goBottom() {
-      this.$refs.container.scrollTop = 100000;
-    },
+})
+
+const container = ref(null)
+let styleElement
+
+const highlightedCode = computed(() =>
+  Prism.highlight(props.code, Prism.languages.css, 'css'),
+)
+
+onMounted(() => {
+  styleElement = document.createElement('style')
+  styleElement.dataset.dynamicIntro = ''
+  document.head.append(styleElement)
+  styleElement.textContent = props.code
+})
+
+onBeforeUnmount(() => {
+  styleElement?.remove()
+})
+
+watch(
+  () => props.code,
+  (value, previous) => {
+    if (styleElement) {
+      styleElement.textContent = value
+    }
+
+    if (
+      value.length > previous.length &&
+      value.slice(previous.length).includes('\n')
+    ) {
+      nextTick(scrollToBottom)
+    }
   },
-};
+)
+
+function scrollToBottom() {
+  if (container.value) {
+    container.value.scrollTop = container.value.scrollHeight
+  }
+}
 </script>
 
 <style scoped>
-@media (max-width: 700px) {
-}
 .code {
-  display: none;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 </style>
